@@ -36,3 +36,7 @@ Thumbs.db
 # Claude Code: only personal settings. .claude/commands, agents, skills and PRPs
 # stay tracked.
 .claude/settings.local.json
+
+# Database backups contain customer data: never commit them.
+backups/
+*.dump
