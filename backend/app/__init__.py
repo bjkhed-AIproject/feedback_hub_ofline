@@ -1,0 +1,1 @@
+"""FeedbackHub backend application."""

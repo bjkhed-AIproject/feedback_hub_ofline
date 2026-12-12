@@ -1,0 +1,79 @@
+# Works without a .env file. Override any ${VAR} through the environment or .env
+# (see .env.example). If a port is taken, for example in PowerShell:
+#   $env:FRONTEND_PORT=3100; $env:BACKEND_PORT=8100; docker-compose up -d --build
+name: feedbackhub
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-feedbackhub}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-feedbackhub}
+      POSTGRES_DB: ${DB_NAME:-feedbackhub}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      # DB_USER and DB_PASSWORD go into a URL: use only URL-safe characters.
+      DATABASE_URL: postgresql://${DB_USER:-feedbackhub}:${DB_PASSWORD:-feedbackhub}@db:5432/${DB_NAME:-feedbackhub}
+      # Required, and refused if short or published. Create one with:
+      #   python -c "import secrets; print(secrets.token_hex(32))"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY, see the comment in docker-compose.yml}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
+      # Trust X-Forwarded-For from nginx only. Trusting the whole subnet would
+      # include the Docker gateway, where direct calls to port 8000 come from.
+      FORWARDED_ALLOW_IPS: ${PROXY_IP:-172.30.77.10}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    networks:
+      - default
+      - proxy
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty means the API is reached through this nginx at /api, which keeps
+        # rate limits per customer and the body size limit in force.
+        VITE_API_URL: ${VITE_API_URL:-}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      proxy:
+        ipv4_address: ${PROXY_IP:-172.30.77.10}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  # nginx needs a fixed address for FORWARDED_ALLOW_IPS. If this range clashes
+  # with another network, set both PROXY_SUBNET and PROXY_IP.
+  proxy:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.77.0/24}
+
+volumes:
+  postgres_data:

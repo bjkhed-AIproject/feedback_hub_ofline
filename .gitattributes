@@ -1,0 +1,10 @@
+* text=auto
+
+# These run inside Linux containers, where CRLF line endings break them.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+nginx.conf  text eol=lf
+
+*.png  binary
+*.ico  binary
+*.woff2 binary
