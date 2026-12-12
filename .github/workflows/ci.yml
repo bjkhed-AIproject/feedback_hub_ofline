@@ -51,6 +51,7 @@ jobs:
           PGPASSWORD: feedbackhub
         run: createdb -h localhost -U feedbackhub feedbackhub_test
       - run: alembic upgrade head
+        working-directory: backend
       # Fails when a model changed without a migration.
       - run: alembic check
         working-directory: backend
@@ -80,6 +81,9 @@ jobs:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # docker-compose.yml requires one; this value is used only to build images.
+      SECRET_KEY: ci-only-key-for-compose-config-checks
     steps:
       - uses: actions/checkout@v7
       - run: docker compose config --quiet
