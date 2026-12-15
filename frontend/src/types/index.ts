@@ -72,6 +72,11 @@ export interface ProfileInput {
   full_name: string | null;
 }
 
+/** Sign-in methods offered besides email and password. */
+export interface AuthProviders {
+  google: boolean;
+}
+
 export interface GoogleAuthUrl {
   authorization_url: string;
   state: string;

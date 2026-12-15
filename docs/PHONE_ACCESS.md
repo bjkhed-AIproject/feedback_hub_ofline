@@ -9,13 +9,21 @@ computer running FeedbackHub. To let phones on the same Wi-Fi use it:
 2. Save the settings for your Windows account (PowerShell):
 
    ```powershell
-   [Environment]::SetEnvironmentVariable('FRONTEND_URL', 'http://192.168.1.2:3100', 'User')
-   [Environment]::SetEnvironmentVariable('FRONTEND_PORT', '3100', 'User')
+   [Environment]::SetEnvironmentVariable('FRONTEND_URL', 'http://192.168.1.2', 'User')
+   [Environment]::SetEnvironmentVariable('FRONTEND_PORT', '80', 'User')
    [Environment]::SetEnvironmentVariable('BACKEND_PORT', '8100', 'User')
    ```
 
-3. Open a new terminal in the project folder and run `docker-compose up -d`.
-4. Download the QR codes again. They are generated on request, so they pick up
+3. Allow port 80 for devices on your network (PowerShell as administrator):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName 'FeedbackHub (TCP 80, private network)' -Direction Inbound -Protocol TCP -LocalPort 80 -RemoteAddress LocalSubnet -Action Allow -Profile Private
+   ```
+
+   This rule applies when Windows treats the Wi-Fi as a private network.
+
+4. Open a new terminal in the project folder and run `docker-compose up -d`.
+5. Download the QR codes again. They are generated on request, so they pick up
    the new address at once. Codes printed before the change still point to the
    old address.
 
@@ -29,12 +37,13 @@ usually called "DHCP reservation" or "static lease".
 ## Limits of Wi-Fi only access
 
 - Customers must be connected to the shop's Wi-Fi, and this computer must be on.
-- Google sign-in does not work on this address, because Google requires HTTPS
-  for anything other than localhost. Email and password sign-in works.
+- Google sign-in is switched off automatically: Google accepts sign-in
+  redirects only over HTTPS or to localhost, never to an address like
+  `http://192.168.1.2`. The button is hidden and email and password sign-in works.
 - With Docker Desktop on Windows, every phone appears to come from the same
   address, so the limit of 10 reviews a minute is shared by all customers.
 - Traffic is not encrypted. Owners should sign in on this computer
-  (`http://localhost:3100`) rather than over the Wi-Fi.
+  (`http://localhost`) rather than over the Wi-Fi.
 
 Reaching customers outside the Wi-Fi, or using Google sign-in, needs HTTPS: a
 secure tunnel or a cloud server.

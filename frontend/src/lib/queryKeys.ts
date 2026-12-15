@@ -29,4 +29,5 @@ export const queryKeys = {
     qrCodes: (params: AnalyticsParams = {}) => ['analytics', 'qr-codes', params] as const,
   },
   publicForm: (publicId: string) => ['public-form', publicId] as const,
+  authProviders: ['auth-providers'] as const,
 };

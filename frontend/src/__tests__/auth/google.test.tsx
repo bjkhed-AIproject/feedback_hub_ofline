@@ -14,6 +14,15 @@ describe('Google button', () => {
   beforeEach(() => {
     goTo.mockClear();
     vi.spyOn(authService, 'goTo').mockImplementation(goTo);
+    mockApi('get', '/auth/providers', json({ google: true }));
+  });
+
+  it('is hidden when the server does not offer Google sign-in', async () => {
+    mockApi('get', '/auth/providers', json({ google: false }));
+    openApp('/login');
+    expect(await screen.findByRole('button', { name: /log in|sign in/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+    expect(screen.queryByText('or')).not.toBeInTheDocument();
   });
 
   it('remembers state and destination, then opens Google', async () => {

@@ -9,10 +9,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.config import settings
 from app.dependencies import CurrentUser, DbSession
 from app.models.user import User
 from app.rate_limit import AUTH_LIMIT, limiter
 from app.schemas.auth import (
+    AuthProviders,
     GoogleAuthorization,
     GoogleCallbackRequest,
     ProfileUpdate,
@@ -69,6 +71,12 @@ def get_me(user: CurrentUser) -> User:
 def update_me(data: ProfileUpdate, user: CurrentUser, db: DbSession) -> User:
     """Update the current user's name."""
     return auth_service.update_profile(db, user, data.full_name)
+
+
+@router.get("/providers", response_model=AuthProviders)
+def get_providers() -> AuthProviders:
+    """Tell the login page whether to show "Continue with Google"."""
+    return AuthProviders(google=settings.google_configured)
 
 
 @router.get("/google", response_model=GoogleAuthorization)

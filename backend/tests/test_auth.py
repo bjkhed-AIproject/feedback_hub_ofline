@@ -727,3 +727,29 @@ def test_rate_limits(
         assert response.headers["Retry-After"]
     finally:
         limiter.reset()
+
+
+@pytest.mark.parametrize(
+    ("frontend_url", "offered"),
+    [
+        ("http://localhost:3000", True),
+        ("https://feedback.example.com", True),
+        ("http://192.168.1.2", False),
+        ("http://feedback.lan", False),
+    ],
+)
+def test_google_is_offered_only_where_google_allows_the_redirect(
+    raw_client: TestClient, monkeypatch: pytest.MonkeyPatch, frontend_url: str, offered: bool
+) -> None:
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "id")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "secret")
+    monkeypatch.setattr(settings, "FRONTEND_URL", frontend_url)
+    assert raw_client.get("/api/v1/auth/providers").json() == {"google": offered}
+    expected = 200 if offered else 503
+    assert raw_client.get("/api/v1/auth/google").status_code == expected
+
+
+def test_google_is_not_offered_without_credentials(raw_client: TestClient) -> None:
+    assert raw_client.get("/api/v1/auth/providers").json() == {"google": False}

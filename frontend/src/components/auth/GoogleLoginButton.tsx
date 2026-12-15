@@ -1,14 +1,31 @@
 import { Button, HStack, Separator, Stack, Text } from '@chakra-ui/react';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { FcGoogle } from 'react-icons/fc';
 import { useLocation } from 'react-router-dom';
+import { queryKeys } from '../../lib/queryKeys';
 import { authService } from '../../services/authService';
 import { ErrorState } from '../ui/ErrorState';
 import { describeGoogleError, saveOAuthRequest, type GoogleProblem } from './googleOAuth';
 import { getReturnPath } from './returnPath';
 
-/** The "or" divider and the button that sends the user to Google. */
+/**
+ * The "or" divider and the button that sends the user to Google. Renders nothing
+ * unless the server offers Google sign-in, which it cannot on a plain-HTTP
+ * network address.
+ */
 export function GoogleLoginButton() {
+  const providers = useQuery({
+    queryKey: queryKeys.authProviders,
+    queryFn: authService.getProviders,
+    staleTime: Infinity,
+    retry: false,
+  });
+  if (!providers.data?.google) return null;
+  return <GoogleButton />;
+}
+
+function GoogleButton() {
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [problem, setProblem] = useState<GoogleProblem | null>(null);

@@ -1,4 +1,5 @@
 import type {
+  AuthProviders,
   GoogleAuthUrl,
   GoogleCallbackInput,
   LoginInput,
@@ -27,6 +28,10 @@ export const authService = {
 
   updateMe: async (input: ProfileInput): Promise<User> =>
     (await api.put<User>('/auth/me', input)).data,
+
+  /** Sign-in methods the server offers besides email and password. */
+  getProviders: async (): Promise<AuthProviders> =>
+    (await publicApi.get<AuthProviders>('/auth/providers')).data,
 
   getGoogleUrl: async (): Promise<GoogleAuthUrl> =>
     (await publicApi.get<GoogleAuthUrl>('/auth/google')).data,

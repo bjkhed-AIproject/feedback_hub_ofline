@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
 
+_LOCALHOST_NAMES = frozenset({"localhost", "127.0.0.1", "::1"})
+
 # Values printed in this repository. Anyone can read them, so they never protect logins.
 _PUBLISHED_SECRETS = frozenset(
     {
@@ -87,8 +89,15 @@ class Settings(BaseSettings):
 
     @property
     def google_configured(self) -> bool:
-        """Whether Google login can be offered."""
-        return bool(self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET)
+        """Whether Google login can be offered.
+
+        Google accepts a redirect URI only on HTTPS or on localhost, so an app
+        served at a plain-HTTP network address such as http://192.168.1.2 cannot
+        use it, even with credentials set.
+        """
+        parts = urlsplit(self.FRONTEND_URL)
+        redirect_allowed = parts.scheme == "https" or parts.hostname in _LOCALHOST_NAMES
+        return bool(self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET and redirect_allowed)
 
     @property
     def openai_configured(self) -> bool:

@@ -97,6 +97,12 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class AuthProviders(BaseModel):
+    """Sign-in methods the login page should offer besides email and password."""
+
+    google: bool
+
+
 class GoogleAuthorization(BaseModel):
     """Where to send the browser for Google login, and the state to compare afterwards."""
 
