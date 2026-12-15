@@ -87,6 +87,39 @@ services:
       backend:
         condition: service_healthy
 
+  # Public HTTPS through Cloudflare, without opening any port on the router.
+  # See docs/CLOUDFLARE_TUNNEL.md. Run only one of the two at a time.
+  #
+  # Temporary address for testing; it changes every time the tunnel starts,
+  # so never print QR codes for it:
+  #   docker-compose --profile quick-tunnel up -d
+  #   docker-compose logs quick-tunnel   (shows the https://....trycloudflare.com address)
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [quick-tunnel]
+    command: tunnel --no-autoupdate --url http://frontend:80
+    networks:
+      proxy:
+        # nginx trusts CF-Connecting-IP from this address only.
+        ipv4_address: 172.30.77.11
+    depends_on:
+      - frontend
+
+  # Permanent address on your own domain. Needs TUNNEL_TOKEN from the
+  # Cloudflare dashboard:  docker-compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks:
+      proxy:
+        ipv4_address: 172.30.77.11
+    depends_on:
+      - frontend
+
 networks:
   # nginx needs a fixed address for FORWARDED_ALLOW_IPS. If this range clashes
   # with another network, set both PROXY_SUBNET and PROXY_IP.
